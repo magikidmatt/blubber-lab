@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧪 Blubber Lab — Arctic Animal Insulation Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep: #070d1a;
+    --bg-mid: #0c1a30;
+    --bg-card: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.1);
+    --text: #e2e8f0;
+    --text-dim: #8899aa;
+    --accent: #38bdf8;
+    --warm: #f59e0b;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --font: 'Inter', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Top Bar ── */
+  .topbar {
+    background: var(--bg-mid);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar h1 {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+  }
+  .topbar h1 span { color: var(--accent); }
+  .topbar .subtitle { font-size: 12px; color: var(--text-dim); }
+  .grade-badge {
+    background: rgba(56,189,248,0.15);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(56,189,248,0.3);
+  }
+
+  /* ── Main Layout ── */
+  #app {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Controls Row ── */
+  .controls-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .control-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    flex: 1;
+    min-width: 240px;
+  }
+  .control-card h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  /* Animal selector */
+  .animal-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .animal-tab {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    flex: 1;
+    min-width: 110px;
+  }
+  .animal-tab:hover { background: rgba(255,255,255,0.1); }
+  .animal-tab.active { border-color: var(--accent); background: rgba(56,189,248,0.1); }
+  .animal-tab .emoji { font-size: 28px; display: block; margin-bottom: 4px; }
+  .animal-tab .name { font-size: 12px; font-weight: 700; }
+
+  /* Sliders */
+  .slider-group { margin-bottom: 14px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .slider-label span { font-size: 13px; font-weight: 600; }
+  .slider-label .val {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.1);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(56,189,248,0.4);
+  }
+
+  /* Run button */
+  .btn-run {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: white;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 16px rgba(14,165,233,0.3);
+    letter-spacing: 0.5px;
+  }
+  .btn-run:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(14,165,233,0.5); }
+  .btn-run:active { transform: translateY(0); }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Simulation Area ── */
+  .sim-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .sim-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .sim-panel h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  /* Thermal visual */
+  .thermal-panel {
+    flex: 1;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #thermal-canvas {
+    border-radius: 12px;
+    max-width: 100%;
+  }
+
+  /* Data panel */
+  .data-panel {
+    flex: 1.2;
+    min-width: 320px;
+  }
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .data-cell {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .data-cell .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .data-cell .value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .data-cell .unit {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  /* Chart canvas */
+  #chart-canvas {
+    width: 100%;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.2);
+  }
+
+  /* ── Comparison Table ── */
+  .compare-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .compare-section h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .compare-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+  }
+  .compare-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .compare-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .compare-table .animal-name { font-family: var(--font); font-weight: 700; font-size: 14px; }
+  .compare-table .emoji-cell { font-size: 22px; }
+  .bar-cell { position: relative; padding-right: 20px !important; }
+  .mini-bar {
+    height: 8px;
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* ── Knowledge Cards ── */
+  .knowledge-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .know-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    flex: 1;
+    min-width: 250px;
+  }
+  .know-card h4 {
+    font-size: 14px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .know-card p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+  .know-card .formula {
+    font-family: var(--mono);
+    background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* ── Timeline / Progress bar during sim ── */
+  .timeline-bar {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .timeline-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  /* ── Status indicator ── */
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  .status-dot.idle { background: var(--text-dim); }
+  .status-dot.running { background: var(--accent); animation: blink 1s infinite; }
+  .status-dot.done { background: var(--success); }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .controls-row, .sim-row, .knowledge-row { flex-direction: column; }
+    .data-grid { grid-template-columns: 1fr; }
+    .compare-table { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div>
+    <h1>🧪 <span>Blubber Lab</span></h1>
+    <div class="subtitle">Arctic Animal Insulation Simulator — Thermal Conductivity & Heat Loss</div>
+  </div>
+  <div class="grade-badge"> Grades 5–8 · NGSS MS-LS1 · MS-PS3 </div>
+</div>
+
+<!-- App -->
+<div id="app">
+
+  <!-- Controls -->
+  <div class="controls-row">
+
+    <!-- Animal Selection -->
+    <div class="control-card" style="flex:1.5;">
+      <h3>🔬 Select Animal</h3>
+      <div class="animal-tabs" id="animal-tabs"></div>
+    </div>
+
+    <!-- Environment & Blubber -->
+    <div class="control-card">
+      <h3>🌡️ Environment</h3>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Water Temperature</span>
+          <span class="val" id="temp-val">-1.8 °C</span>
+        </div>
+        <input type="range" id="temp-slider" min="-40" max="10" step="0.5" value="-1.8">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Sim Duration</span>
+          <span class="val" id="duration-val">120 days</span>
+        </div>
+        <input type="range" id="duration-slider" min="30" max="240" step="10" value="120">
+      </div>
+    </div>
+
+    <!-- Blubber Thickness -->
+    <div class="control-card">
+      <h3>🐋 Blubber Layer</h3>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Blubber Thickness</span>
+          <span class="val" id="blubber-val">3.0 cm</span>
+        </div>
+        <input type="range" id="blubber-slider" min="0" max="60" step="1" value="30">
+      </div>
+      <div id="blubber-info" style="font-size:12px;color:var(--text-dim);margin-top:4px;"></div>
+      <button class="btn-run" id="run-btn" onclick="runSimulation()">
+        ▶ Run Simulation
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Simulation -->
+  <div class="sim-row">
+
+    <!-- Thermal Visualization -->
+    <div class="sim-panel thermal-panel">
+      <h3>🔥 Thermal View</h3>
+      <canvas id="thermal-canvas" width="360" height="320"></canvas>
+      <div class="timeline-bar">
+        <div class="timeline-fill" id="timeline-fill"></div>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-dim);">
+        <span class="status-dot idle" id="status-dot"></span>
+        <span id="status-text">Ready — configure and run</span>
+      </div>
+    </div>
+
+    <!-- Data + Chart -->
+    <div class="sim-panel data-panel">
+      <h3>📊 Live Data</h3>
+      <div class="data-grid">
+        <div class="data-cell">
+          <div class="label">Heat Loss Rate</div>
+          <div class="value" id="heat-loss-val" style="color:var(--danger);">—</div>
+          <div class="unit">W/m²</div>
+        </div>
+        <div class="data-cell">
+          <div class="label">Core Temp</div>
+          <div class="value" id="core-temp-val" style="color:var(--warm);">—</div>
+          <div class="unit">°C</div>
+        </div>
+        <div class="data-cell">
+          <div class="label">Blubber Insulation</div>
+          <div class="value" id="r-value-val" style="color:var(--accent);">—</div>
+          <div class="unit">R (m²·K/W)</div>
+        </div>
+        <div class="data-cell">
+          <div class="label">Survival Status</div>
+          <div class="value" id="survival-val" style="font-size:16px;">—</div>
+          <div class="unit">&nbsp;</div>
+        </div>
+      </div>
+      <h3 style="margin-top:8px;">📉 Core Temperature Over Time</h3>
+      <canvas id="chart-canvas" width="600" height="220"></canvas>
+    </div>
+
+  </div>
+
+  <!-- Comparison Table -->
+  <div class="compare-section">
+    <h3>📋 Species Comparison — Real Data</h3>
+    <table class="compare-table" id="compare-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Animal</th>
+          <th>Blubber (cm)</th>
+          <th>Body Temp (°C)</th>
+          <th>Insulation (R)</th>
+          <th>Heat Loss (W/m²)</th>
+          <th>Survival</th>
+        </tr>
+      </thead>
+      <tbody id="compare-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Knowledge Cards -->
+  <div class="knowledge-row">
+    <div class="know-card">
+      <h4>🔬 How Blubber Insulates</h4>
+      <p>Blubber is a specialized fat layer under the skin. It has <strong>low thermal conductivity</strong> (~0.2 W/m·K) — about 1/10th that of muscle. Thicker blubber = more resistance to heat flow.</p>
+      <div class="formula">Q = ΔT / (d / k)<br>Q = heat flux (W/m²), d = thickness (m), k = conductivity (W/m·K)</div>
+    </div>
+    <div class="know-card">
+      <h4>🌡️ Why Water Is Worse Than Air</h4>
+      <p>Water conducts heat ~<strong>25× faster</strong> than air. A human in 0°C water loses heat so fast that hypothermia sets in within 15–30 minutes. Arctic animals need <em>much</em> better insulation than land animals.</p>
+      <div class="formula">k_water ≈ 0.60 W/m·K<br>k_air ≈ 0.025 W/m·K</div>
+    </div>
+    <div class="know-card">
+      <h4>🧬 Adaptation & Natural Selection</h4>
+      <p>Arctic animals evolved thick blubber over millions of years. Individuals with more blubber survived cold periods and reproduced — a classic example of <strong>natural selection</strong> favoring better insulation.</p>
+    </div>
+    <div class="know-card">
+      <h4>🌍 Climate Change Impact</h4>
+      <p>As sea ice shrinks, animals like polar bears must swim longer distances, burning through their blubber reserves. Less ice = more energy spent = less survival margin. This is why <strong>Arctic species are especially vulnerable</strong>.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// Animal Data (real science values)
+// ═══════════════════════════════════════════
+const ANIMALS = [
+  {
+    id: 'emperor_penguin',
+    name: 'Emperor Penguin',
+    emoji: '🐧',
+    bodyTemp: 38.0,          // °C internal
+    surfaceArea: 0.65,       // m² approx
+    blubberDefault: 3.0,     // cm
+    blubberMin: 0.5,
+    blubberMax: 6.0,
+    mass: 30,                // kg
+    metabolicRate: 5.0,      // W/kg basal
+    conductivity: 0.20,      // W/(m·K) blubber
+    color: '#38bdf8',
+    svgBody: 'penguin'
+  },
+  {
+    id: 'ringed_seal',
+    name: 'Ringed Seal',
+    emoji: '🦭',
+    bodyTemp: 37.5,
+    surfaceArea: 1.0,
+    blubberDefault: 5.5,
+    blubberMin: 1.0,
+    blubberMax: 10.0,
+    mass: 70,
+    metabolicRate: 3.5,
+    conductivity: 0.19,
+    color: '#a78bfa',
+    svgBody: 'seal'
+  },
+  {
+    id: 'polar_bear',
+    name: 'Polar Bear',
+    emoji: '🐻‍❄️',
+    bodyTemp: 37.0,
+    surfaceArea: 2.5,
+    blubberDefault: 11.0,
+    blubberMin: 2.0,
+    blubberMax: 15.0,
+    mass: 450,
+    metabolicRate: 2.0,
+    conductivity: 0.18,
+    color: '#f59e0b',
+    svgBody: 'bear'
+  },
+  {
+    id: 'bowhead_whale',
+    name: 'Bowhead Whale',
+    emoji: '🐋',
+    bodyTemp: 36.5,
+    surfaceArea: 25.0,
+    blubberDefault: 30.0,
+    blubberMin: 5.0,
+    blubberMax: 50.0,
+    mass: 75000,
+    metabolicRate: 0.8,
+    conductivity: 0.21,
+    color: '#22c55e',
+    svgBody: 'whale'
+  }
+];
+
+// State
+let selectedAnimal = ANIMALS[0];
+let simRunning = false;
+let simTimer = null;
+let simData = [];        // [{day, coreTemp, heatLoss}]
+let currentDay = 0;
+
+// ═══════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════
+function init() {
+  buildAnimalTabs();
+  buildComparisonTable();
+  selectAnimal(ANIMALS[0].id);
+  drawEmptyChart();
+  drawThermalIdle();
+
+  // Slider listeners
+  document.getElementById('temp-slider').addEventListener('input', function() {
+    document.getElementById('temp-val').textContent = this.value + ' °C';
+    if (!simRunning) drawThermalIdle();
+  });
+  document.getElementById('duration-slider').addEventListener('input', function() {
+    document.getElementById('duration-val').textContent = this.value + ' days';
+  });
+  document.getElementById('blubber-slider').addEventListener('input', function() {
+    const cm = (this.value / 10).toFixed(1);
+    document.getElementById('blubber-val').textContent = cm + ' cm';
+    updateBlubberInfo();
+    if (!simRunning) drawThermalIdle();
+  });
+}
+
+function buildAnimalTabs() {
+  const container = document.getElementById('animal-tabs');
+  container.innerHTML = '';
+  ANIMALS.forEach(a => {
+    const tab = document.createElement('div');
+    tab.className = 'animal-tab';
+    tab.dataset.id = a.id;
+    tab.innerHTML = `<span class="emoji">${a.emoji}</span><span class="name">${a.name}</span>`;
+    tab.onclick = () => { if (!simRunning) selectAnimal(a.id); };
+    container.appendChild(tab);
+  });
+}
+
+function selectAnimal(id) {
+  selectedAnimal = ANIMALS.find(a => a.id === id);
+  // Update tabs
+  document.querySelectorAll('.animal-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.id === id);
+  });
+  // Update blubber slider range
+  const slider = document.getElementById('blubber-slider');
+  slider.min = Math.round(selectedAnimal.blubberMin * 10);
+  slider.max = Math.round(selectedAnimal.blubberMax * 10);
+  slider.value = Math.round(selectedAnimal.blubberDefault * 10);
+  document.getElementById('blubber-val').textContent = selectedAnimal.blubberDefault.toFixed(1) + ' cm';
+  updateBlubberInfo();
+  resetSim();
+  drawThermalIdle();
+}
+
+function updateBlubberInfo() {
+  const cm = getBlubberCm();
+  const info = document.getElementById('blubber-info');
+  const def = selectedAnimal.blubberDefault;
+  if (cm < def * 0.6) {
+    info.textContent = '⚠️ Below average — may not survive extreme cold';
+    info.style.color = 'var(--danger)';
+  } else if (cm < def * 0.85) {
+    info.textContent = '🟡 Below typical thickness';
+    info.style.color = 'var(--warm)';
+  } else if (cm <= def * 1.3) {
+    info.textContent = '✅ Normal range for this species';
+    info.style.color = 'var(--success)';
+  } else {
+    info.textContent = '🔵 Above average — excellent insulation';
+    info.style.color = 'var(--accent)';
+  }
+}
+
+function getBlubberCm() {
+  return parseFloat(document.getElementById('blubber-slider').value) / 10;
+}
+function getWaterTemp() {
+  return parseFloat(document.getElementById('temp-slider').value);
+}
+function getDuration() {
+  return parseInt(document.getElementById('duration-slider').value);
+}
+
+// ═══════════════════════════════════════════
+// Physics Engine
+// ═══════════════════════════════════════════
+function calcHeatLoss(bodyTemp, waterTemp, blubberCm, k) {
+  // Q = k * ΔT / d   (W/m²)
+  const d = Math.max(blubberCm / 100, 0.001); // meters
+  const deltaT = bodyTemp - waterTemp;
+  return k * deltaT / d;
+}
+
+function calcRValue(blubberCm, k) {
+  // R = d / k
+  const d = blubberCm / 100;
+  return d / k;
+}
+
+function simStep(coreTemp, waterTemp, blubberCm, animal) {
+  const k = animal.conductivity;
+  const d = Math.max(blubberCm / 100, 0.001);
+
+  // Heat flux through blubber (W/m²)
+  const heatFlux = k * (coreTemp - waterTemp) / d;
+
+  // Total heat loss (W) = flux × surface area
+  const totalHeatLoss = heatFlux * animal.surfaceArea;
+
+  // Metabolic heat production (W)
+  const metabolicHeat = animal.metabolicRate * animal.mass;
+
+  // Net heat change (W)
+  const netHeat = metabolicHeat - totalHeatLoss;
+
+  // Temperature change per day
+  // ΔT = netHeat * seconds_per_day / (mass * specific_heat)
+  // Assume specific heat of body tissue ~ 3500 J/(kg·K)
+  const SH = 3500;
+  const secondsPerDay = 86400;
+  const deltaTemp = (netHeat * secondsPerDay) / (animal.mass * SH);
+
+  return { heatFlux, newTemp: coreTemp + deltaTemp, netHeat, totalHeatLoss, metabolicHeat };
+}
+
+// ═══════════════════════════════════════════
+// Run Simulation
+// ═══════════════════════════════════════════
+function runSimulation() {
+  if (simRunning) return;
+  simRunning = true;
+  simData = [];
+  currentDay = 0;
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Running...';
+
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot running';
+  document.getElementById('status-text').textContent = 'Simulation running...';
+
+  const duration = getDuration();
+  const waterTemp = getWaterTemp();
+  const blubberCm = getBlubberCm();
+  let coreTemp = selectedAnimal.bodyTemp;
+
+  // Initial static values
+  const initHeatLoss = calcHeatLoss(coreTemp, waterTemp, blubberCm, selectedAnimal.conductivity);
+  const initR = calcRValue(blubberCm, selectedAnimal.conductivity);
+  document.getElementById('heat-loss-val').textContent = initHeatLoss.toFixed(1);
+  document.getElementById('r-value-val').textContent = (initR * 1000).toFixed(2) + '×10⁻³';
+  document.getElementById('core-temp-val').textContent = coreTemp.toFixed(1);
+
+  // Step through days (accelerated)
+  const stepInterval = 40; // ms per simulated day
+  simTimer = setInterval(() => {
+    const result = simStep(coreTemp, waterTemp, blubberCm, selectedAnimal);
+    coreTemp = result.newTemp;
+
+    simData.push({ day: currentDay, coreTemp, heatLoss: result.heatFlux });
+
+    // Update live display
+    document.getElementById('heat-loss-val').textContent = result.heatFlux.toFixed(1);
+    document.getElementById('core-temp-val').textContent = coreTemp.toFixed(1);
+
+    // Survival check
+    const survEl = document.getElementById('survival-val');
+    if (coreTemp < 28) {
+      survEl.textContent = '💀 Perished';
+      survEl.style.color = 'var(--danger)';
+    } else if (coreTemp < 34) {
+      survEl.textContent = '⚠️ Hypothermia';
+      survEl.style.color = 'var(--warm)';
+    } else if (coreTemp < 36) {
+      survEl.textContent = '🥶 Stressed';
+      survEl.style.color = '#fb923c';
+    } else {
+      survEl.textContent = '✅ Surviving';
+      survEl.style.color = 'var(--success)';
+    }
+
+    // Timeline
+    const pct = (currentDay / duration) * 100;
+    document.getElementById('timeline-fill').style.width = pct + '%';
+
+    // Draw chart incrementally
+    drawChart();
+
+    // Thermal visual
+    drawThermalRunning(coreTemp, waterTemp, result.heatFlux);
+
+    currentDay++;
+
+    // Stop conditions
+    if (currentDay >= duration || coreTemp < 20) {
+      finishSimulation(coreTemp);
+    }
+  }, stepInterval);
+}
+
+function finishSimulation(finalTemp) {
+  clearInterval(simTimer);
+  simRunning = false;
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = false;
+  btn.textContent = '🔄 Run Again';
+
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot done';
+
+  const animal = selectedAnimal;
+  const blubberCm = getBlubberCm();
+
+  if (finalTemp < 28) {
+    document.getElementById('status-text').textContent =
+      `💀 ${animal.name} did not survive. Blubber (${blubberCm.toFixed(1)} cm) was not enough.`;
+  } else if (finalTemp < 35) {
+    document.getElementById('status-text').textContent =
+      `⚠️ ${animal.name} survived but with hypothermia. Core: ${finalTemp.toFixed(1)}°C`;
+  } else {
+    document.getElementById('status-text').textContent =
+      `✅ ${animal.name} survived! Final core temp: ${finalTemp.toFixed(1)}°C`;
+  }
+}
+
+function resetSim() {
+  if (simTimer) clearInterval(simTimer);
+  simRunning = false;
+  simData = [];
+  currentDay = 0;
+
+  document.getElementById('run-btn').disabled = false;
+  document.getElementById('run-btn').textContent = '▶ Run Simulation';
+  document.getElementById('status-dot').className = 'status-dot idle';
+  document.getElementById('status-text').textContent = 'Ready — configure and run';
+  document.getElementById('timeline-fill').style.width = '0%';
+  document.getElementById('heat-loss-val').textContent = '—';
+  document.getElementById('core-temp-val').textContent = '—';
+  document.getElementById('r-value-val').textContent = '—';
+  document.getElementById('survival-val').textContent = '—';
+  document.getElementById('survival-val').style.color = '';
+  drawEmptyChart();
+}
+
+// ═══════════════════════════════════════════
+// Thermal Visualization
+// ═══════════════════════════════════════════
+function drawThermalIdle() {
+  const canvas = document.getElementById('thermal-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const animal = selectedAnimal;
+  const blubberCm = getBlubberCm();
+  const waterTemp = getWaterTemp();
+  const heatLoss = calcHeatLoss(animal.bodyTemp, waterTemp, blubberCm, animal.conductivity);
+
+  drawThermalScene(ctx, W, H, animal, animal.bodyTemp, waterTemp, heatLoss, 0);
+}
+
+function drawThermalRunning(coreTemp, waterTemp, heatLoss) {
+  const canvas = document.getElementById('thermal-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  drawThermalScene(ctx, W, H, selectedAnimal, coreTemp, waterTemp, heatLoss, currentDay);
+}
+
+function drawThermalScene(ctx, W, H, animal, coreTemp, waterTemp, heatLoss, day) {
+  // Background: water
+  const waterBlue = tempToWaterColor(waterTemp);
+  ctx.fillStyle = waterBlue;
+  ctx.fillRect(0, 0, W, H);
+
+  // Ice particles in water
+  if (waterTemp < 0) {
+    ctx.fillStyle = 'rgba(200,230,255,0.15)';
+    for (let i = 0; i < 8; i++) {
+      const x = (i * 47 + day * 3) % W;
+      const y = 20 + (i * 37 + day * 1.5) % (H - 40);
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Animal body
+  const cx = W / 2, cy = H / 2;
+  const bodyW = 100, bodyH = 130;
+  const blubberRatio = getBlubberCm() / animal.blubberMax;
+  const blubberPx = blubberRatio * 30;
+
+  // Blubber ring (outer)
+  const bGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 70 + blubberPx);
+  bGrad.addColorStop(0, 'rgba(255,180,50,0.0)');
+  bGrad.addColorStop(0.5, `rgba(255,150,30,${0.1 + blubberRatio * 0.4})`);
+  bGrad.addColorStop(1, 'rgba(255,120,0,0.0)');
+  ctx.fillStyle = bGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 70 + blubberPx, 90 + blubberPx, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Core body shape
+  const coreRatio = Math.max(0, Math.min(1, (coreTemp - 20) / (animal.bodyTemp - 20)));
+  const bodyColor = tempToCoreColor(coreTemp, animal.bodyTemp);
+
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, bodyW / 2, bodyH / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Inner core
+  const innerGrad = ctx.createRadialGradient(cx, cy - 10, 5, cx, cy, 50);
+  innerGrad.addColorStop(0, tempToCoreGlow(coreTemp));
+  innerGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = innerGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 10, 35, 45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Emoji
+  ctx.font = '48px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(animal.emoji, cx, cy - 5);
+
+  // Heat arrows radiating outward
+  const arrowCount = Math.min(12, Math.max(3, Math.floor(heatLoss / 30)));
+  const time = day * 0.15;
+  for (let i = 0; i < arrowCount; i++) {
+    const angle = (i / arrowCount) * Math.PI * 2 + time;
+    const dist = 60 + blubberPx + 10 + Math.sin(time + i) * 8;
+    const ax = cx + Math.cos(angle) * dist;
+    const ay = cy + Math.sin(angle) * dist;
+    const alpha = Math.min(1, heatLoss / 400);
+
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.fillStyle = `rgba(255,80,40,${alpha * 0.8})`;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(4, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Labels
+  ctx.font = '700 12px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Core: ${coreTemp.toFixed(1)}°C`, cx, H - 30);
+  ctx.fillStyle = 'rgba(150,200,255,0.8)';
+  ctx.fillText(`Water: ${waterTemp.toFixed(1)}°C`, cx, H - 12);
+
+  // Blubber label
+  if (blubberPx > 5) {
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(255,180,50,0.9)';
+    ctx.fillText(`Blubber: ${getBlubberCm().toFixed(1)} cm`, cx, 16);
+  }
+}
+
+function tempToWaterColor(t) {
+  // Colder = darker blue
+  const ratio = Math.max(0, Math.min(1, (t + 40) / 50));
+  const r = Math.round(5 + ratio * 15);
+  const g = Math.round(20 + ratio * 40);
+  const b = Math.round(50 + ratio * 80);
+  return `rgb(${r},${g},${b})`;
+}
+
+function tempToCoreColor(temp, normalTemp) {
+  const ratio = Math.max(0, Math.min(1, temp / normalTemp));
+  if (ratio > 0.9) return `rgba(255,${Math.round(180 - (ratio-0.9)*200)},50,0.7)`;
+  if (ratio > 0.75) return `rgba(255,${Math.round(100 + ratio * 100)},30,0.5)`;
+  return `rgba(${Math.round(80 + ratio * 150)},${Math.round(80 + ratio * 80)},200,0.5)`;
+}
+
+function tempToCoreGlow(temp) {
+  if (temp > 36) return 'rgba(255,200,50,0.4)';
+  if (temp > 32) return 'rgba(255,150,30,0.3)';
+  if (temp > 28) return 'rgba(100,150,255,0.3)';
+  return 'rgba(60,60,200,0.4)';
+}
+
+// ═══════════════════════════════════════════
+// Chart
+// ═══════════════════════════════════════════
+function drawEmptyChart() {
+  const canvas = document.getElementById('chart-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const margin = { top: 20, right: 20, bottom: 30, left: 50 };
+  const cw = W - margin.left - margin.right;
+  const ch = H - margin.top - margin.bottom;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = margin.top + (i / 5) * ch;
+    ctx.beginPath();
+    ctx.moveTo(margin.left, y);
+    ctx.lineTo(margin.left + cw, y);
+    ctx.stroke();
+  }
+
+  // Y axis labels
+  ctx.font = '500 10px JetBrains Mono, monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const temp = 20 + i * ((selectedAnimal.bodyTemp + 2 - 20) / 5);
+    const y = margin.top + ch - (i / 5) * ch;
+    ctx.fillText(temp.toFixed(0) + '°', margin.left - 6, y + 3);
+  }
+
+  // Danger zone
+  const dangerY = margin.top + ch - ((28 - 20) / (selectedAnimal.bodyTemp + 2 - 20)) * ch;
+  ctx.fillStyle = 'rgba(239,68,68,0.08)';
+  ctx.fillRect(margin.left, dangerY, cw, margin.top + ch - dangerY);
+  ctx.strokeStyle = 'rgba(239,68,68,0.3)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(margin.left, dangerY);
+  ctx.lineTo(margin.left + cw, dangerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // X label
+  ctx.font = '600 10px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.textAlign = 'center';
+  ctx.fillText('Days', margin.left + cw / 2, H - 4);
+
+  // Placeholder text
+  ctx.font = '700 14px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.textAlign = 'center';
+  ctx.fillText('Run simulation to see data', W / 2, H / 2);
+}
+
+function drawChart() {
+  if (simData.length === 0) { drawEmptyChart(); return; }
+
+  const canvas = document.getElementById('chart-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const margin = { top: 20, right: 20, bottom: 30, left: 50 };
+  const cw = W - margin.left - margin.right;
+  const ch = H - margin.top - margin.bottom;
+
+  const duration = getDuration();
+  const yMin = 20;
+  const yMax = selectedAnimal.bodyTemp + 2;
+
+  const toX = d => margin.left + (d.day / duration) * cw;
+  const toY = t => margin.top + ch - ((t - yMin) / (yMax - yMin)) * ch;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = margin.top + (i / 5) * ch;
+    ctx.beginPath();
+    ctx.moveTo(margin.left, y);
+    ctx.lineTo(margin.left + cw, y);
+    ctx.stroke();
+  }
+
+  // Y axis labels
+  ctx.font = '500 10px JetBrains Mono, monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const temp = yMin + i * ((yMax - yMin) / 5);
+    const y = margin.top + ch - (i / 5) * ch;
+    ctx.fillText(temp.toFixed(0) + '°', margin.left - 6, y + 3);
+  }
+
+  // X axis labels
+  ctx.textAlign = 'center';
+  const xSteps = 5;
+  for (let i = 0; i <= xSteps; i++) {
+    const day = (i / xSteps) * duration;
+    const x = margin.left + (i / xSteps) * cw;
+    ctx.fillText(Math.round(day), x, H - 10);
+  }
+
+  // Danger zone (< 28°C)
+  const dangerY = toY(28);
+  ctx.fillStyle = 'rgba(239,68,68,0.08)';
+  ctx.fillRect(margin.left, dangerY, cw, margin.top + ch - dangerY);
+  ctx.strokeStyle = 'rgba(239,68,68,0.3)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(margin.left, dangerY);
+  ctx.lineTo(margin.left + cw, dangerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = '500 9px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(239,68,68,0.5)';
+  ctx.textAlign = 'left';
+  ctx.fillText('Lethal', margin.left + 4, dangerY - 4);
+
+  // Normal body temp line
+  const normalY = toY(selectedAnimal.bodyTemp);
+  ctx.strokeStyle = 'rgba(34,197,94,0.3)';
+  ctx.setLineDash([6, 3]);
+  ctx.beginPath();
+  ctx.moveTo(margin.left, normalY);
+  ctx.lineTo(margin.left + cw, normalY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(34,197,94,0.5)';
+  ctx.fillText('Normal', margin.left + 4, normalY - 4);
+
+  // Temperature curve
+  if (simData.length > 1) {
+    // Gradient fill under curve
+    const grad = ctx.createLinearGradient(0, margin.top, 0, margin.top + ch);
+    grad.addColorStop(0, `${selectedAnimal.color}40`);
+    grad.addColorStop(1, `${selectedAnimal.color}00`);
+
+    ctx.beginPath();
+    ctx.moveTo(toX(simData[0]), margin.top + ch);
+    simData.forEach(d => ctx.lineTo(toX(d), toY(d.coreTemp)));
+    ctx.lineTo(toX(simData[simData.length - 1]), margin.top + ch);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.moveTo(toX(simData[0]), toY(simData[0].coreTemp));
+    for (let i = 1; i < simData.length; i++) {
+      ctx.lineTo(toX(simData[i]), toY(simData[i].coreTemp));
+    }
+    ctx.strokeStyle = selectedAnimal.color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Current point
+    const last = simData[simData.length - 1];
+    ctx.beginPath();
+    ctx.arc(toX(last), toY(last.coreTemp), 4, 0, Math.PI * 2);
+    ctx.fillStyle = selectedAnimal.color;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // X label
+  ctx.font = '600 10px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.textAlign = 'center';
+  ctx.fillText('Days', margin.left + cw / 2, H - 0);
+}
+
+// ═══════════════════════════════════════════
+// Comparison Table
+// ═══════════════════════════════════════════
+function buildComparisonTable() {
+  const tbody = document.getElementById('compare-tbody');
+  tbody.innerHTML = '';
+  const waterTemp = getWaterTemp();
+
+  ANIMALS.forEach(a => {
+    const heatLoss = calcHeatLoss(a.bodyTemp, waterTemp, a.blubberDefault, a.conductivity);
+    const rVal = calcRValue(a.blubberDefault, a.conductivity);
+    const maxHeatLoss = 300; // for bar scaling
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="emoji-cell">${a.emoji}</td>
+      <td class="animal-name" style="color:${a.color}">${a.name}</td>
+      <td>${a.blubberDefault.toFixed(1)}</td>
+      <td>${a.bodyTemp.toFixed(1)}</td>
+      <td>${(rVal * 1000).toFixed(2)}×10⁻³</td>
+      <td class="bar-cell">
+        <div class="mini-bar" style="width:${Math.min(100, heatLoss / maxHeatLoss * 100)}%;background:${a.color};"></div>
+        ${heatLoss.toFixed(1)}
+      </td>
+      <td style="color:var(--success);">✅ Adapted</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════
+// Boot
+// ═══════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
